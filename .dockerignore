@@ -1,0 +1,6 @@
+.git/
+scripts/.cache_osm/
+**/__pycache__/
+*.exe
+servidor
+t

@@ -60,6 +60,29 @@ explora-peru/
 
 **Linux/Mac:** igual, sin `-lws2_32 -lwsock32`, y ejecutar `./servidor .`
 
+## 🐳 Docker
+
+Construye la imagen desde la raíz del proyecto:
+
+```sh
+docker build -t explora-peru .
+```
+
+Inicia el servidor y publica el puerto 8081:
+
+```sh
+docker run --rm -p 8081:8081 explora-peru
+```
+
+Luego abre http://localhost:8081. La imagen ejecuta las pruebas durante la compilación y corre el servidor con un usuario sin privilegios.
+
+### Desplegar en Render
+
+1. Sube el proyecto a un repositorio Git y crea un **Web Service** en Render conectado a ese repositorio.
+2. Selecciona **Docker** como entorno, con `./Dockerfile` y `.` como contexto.
+3. Configura `/api/stats` como ruta de health check.
+4. No definas `PORT` manualmente: Render lo proporciona y el servidor escucha en ese puerto sobre `0.0.0.0`.
+
 ## 🗺️ Planificador de rutas e IA opcional
 
 El planificador selecciona atractivos, recomienda hoteles y calcula recorridos por carretera y tiempos usando OSRM. Como mejora futura, se podría integrar una API de IA para adaptar el orden de las visitas a las preferencias del viajero y redactar recomendaciones personalizadas. La aplicación actualmente no realiza llamadas a IA; si se implementa, la clave deberá guardarse y utilizarse en el servidor, nunca en el navegador.

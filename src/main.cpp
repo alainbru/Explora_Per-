@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -102,6 +103,17 @@ static int getLimit(const httplib::Request& req, int defVal, int maxVal) {
 
 int main(int argc, char** argv) {
   std::string root = argc > 1 ? argv[1] : ".";
+  int port = 8081;
+  if (const char* portEnv = std::getenv("PORT")) {
+    char* end = nullptr;
+    const long parsedPort = std::strtol(portEnv, &end, 10);
+    if (end == portEnv || *end != '\0' || parsedPort < 1 || parsedPort > 65535) {
+      std::cerr << "PORT debe ser un numero entre 1 y 65535\n";
+      return 1;
+    }
+    port = static_cast<int>(parsedPort);
+  }
+
   std::vector<Atractivo> att;
   std::vector<Alojamiento> alo;
   try {
@@ -429,6 +441,10 @@ int main(int argc, char** argv) {
     }
   });
 
-  std::cout << "http://localhost:8081\n";
-  svr.listen("0.0.0.0", 8081);
+  std::cout << "Escuchando en 0.0.0.0:" << port << "\n";
+  if (!svr.listen("0.0.0.0", port)) {
+    std::cerr << "No se pudo iniciar el servidor en el puerto " << port << "\n";
+    return 1;
+  }
+  return 0;
 }
