@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Explora Perú · Atractivos y Alojamientos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="theme-dark">
+  <div id="map" aria-label="Mapa interactivo de atractivos y alojamientos del Perú"></div>
+
+  <!-- Barra superior izquierda: buscador, acciones rápidas y filtros por categoría -->
+  <header class="ctl tl">
+    <div class="top-row">
+      <button class="box brand" id="resetViewBtn" title="Volver a la vista general del Perú" type="button" aria-label="Explora Perú: volver a la vista general">
+        <span class="brand-dot"></span>
+        <span class="brand-text">Explora <strong>Perú</strong></span>
+      </button>
+
+      <div class="box search" id="searchBox">
+        <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" placeholder="Buscar atractivo, ciudad o destino..." autocomplete="off" aria-label="Buscar atractivo o destino">
+        <span id="searchSpin" class="spin hidden" aria-hidden="true"></span>
+        <button id="qClear" class="clear-btn hidden" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" type="button">×</button>
+        <kbd class="kbd" title="Presiona / para buscar">/</kbd>
+        <div id="sug" class="sug" role="listbox"></div>
+      </div>
+
+      <div class="box toolbar">
+        <button class="tool-btn" id="pinBtn" title="Haz clic en el mapa para buscar alojamientos cercanos" aria-pressed="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          <span class="btn-lbl">Punto</span>
+        </button>
+        <button class="tool-btn" id="areaBtn" title="Dibujar un rectángulo en el mapa para buscar alojamientos" aria-pressed="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="4 2"/></svg>
+          <span class="btn-lbl">Zona</span>
+        </button>
+        <button class="tool-btn" id="locBtn" title="Ir a mi ubicación actual" aria-label="Ir a mi ubicación actual" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7" opacity=".45"/></svg>
+        </button>
+        <button class="tool-btn" id="gear" title="Configuración y capas" aria-label="Configuración y capas" aria-expanded="false" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Chips dinámicos de categorías de atractivos y destinos rápidos -->
+    <div class="chips-bar">
+      <div class="chips-scroll" id="catChips" aria-label="Filtrar atractivos por categoría">
+        <button class="chip on" data-cat="todos" aria-pressed="true" type="button">Todos</button>
+        <button class="chip" data-cat="arqueologico" aria-pressed="false" type="button"><span class="dot" style="background:#e03131"></span>Arqueológico</button>
+        <button class="chip" data-cat="natural" aria-pressed="false" type="button"><span class="dot" style="background:#2b8a3e"></span>Natural</button>
+        <button class="chip" data-cat="mirador" aria-pressed="false" type="button"><span class="dot" style="background:#f08c00"></span>Mirador</button>
+        <button class="chip" data-cat="museo" aria-pressed="false" type="button"><span class="dot" style="background:#7048e8"></span>Museo</button>
+        <button class="chip" data-cat="monumento" aria-pressed="false" type="button"><span class="dot" style="background:#c2255c"></span>Monumento</button>
+        <button class="chip" data-cat="playa" aria-pressed="false" type="button"><span class="dot" style="background:#3d6878"></span>Playa</button>
+        <button class="chip" data-cat="parque_reserva" aria-pressed="false" type="button"><span class="dot" style="background:#5c940d"></span>Reserva</button>
+        <button class="chip" data-cat="cultural" aria-pressed="false" type="button"><span class="dot" style="background:#d9480f"></span>Cultural</button>
+      </div>
+      <div class="chips-scroll dest-scroll" id="destChips" aria-label="Destinos rápidos del Perú"></div>
+    </div>
+  </header>
+
+  <!-- Controles superiores derechos: estilo de mapa, tema y 2D/3D -->
+  <div class="ctl tr">
+    <div class="box seg" id="styleSeg" title="Estilo de mapa" aria-label="Estilo del mapa">
+      <button data-style="osm" type="button">Mapa</button>
+      <button data-style="voyager" aria-pressed="false" type="button">Claro</button>
+      <button data-style="dark" class="on" aria-pressed="true" type="button">Noche</button>
+      <button data-style="sat" type="button">Satélite</button>
+    </div>
+    <div class="box seg" title="Vista 2D / Relieve 3D">
+      <button id="b2d" class="on" type="button">2D</button>
+      <button id="b3d" type="button">3D</button>
+    </div>
+    <button id="themeBtn" class="box icon-btn" title="Cambiar a tema claro" aria-label="Cambiar a tema claro" type="button">☀</button>
+  </div>
+
+  <!-- Popover de configuración -->
+  <div id="cfg" class="box cfg hidden">
+    <div class="cfg-head">
+      <b>Configuración y capas</b>
+      <button id="cfgClose" class="mini-x" type="button" title="Cerrar">×</button>
+    </div>
+    <label class="cfg-row">
+      <span>Radio predeterminado</span>
+      <select id="cfgR">
+        <option value="5">5 km</option>
+        <option value="10" selected>10 km</option>
+        <option value="20">20 km</option>
+        <option value="50">50 km</option>
+      </select>
+    </label>
+    <label class="switch-row">
+      <span>Mostrar atractivos turísticos</span>
+      <input type="checkbox" id="cfgA" checked>
+    </label>
+    <label class="switch-row">
+      <span>Mostrar alojamientos</span>
+      <input type="checkbox" id="cfgL" checked>
+    </label>
+    <label class="switch-row">
+      <span>Mostrar leyenda del mapa</span>
+      <input type="checkbox" id="cfgLeg" checked>
+    </label>
+    <div class="cfg-tip mut">Consejo: haz <b>clic derecho</b> en cualquier punto del mapa para buscar alojamientos cercanos al instante.</div>
+    <div id="cfgStats" class="cfg-stats"></div>
+  </div>
+
+  <!-- Panel lateral dinámico de resultados -->
+  <aside id="panel" class="box panel hidden" aria-live="polite">
+    <div class="panel-head">
+      <div>
+        <span id="modeBadge" class="mode-badge">Radio KD-Tree</span>
+        <h3 id="panelHeading">Alojamientos cercanos</h3>
+        <div id="ptitle" class="mut ptitle"></div>
+      </div>
+      <button class="x" id="px" title="Cerrar panel y volver a explorar" type="button">×</button>
+    </div>
+
+    <!-- Ficha destacada del atractivo seleccionado -->
+    <div id="attHero" class="att-hero hidden"></div>
+
+    <!-- Métricas resumidas -->
+    <div id="psum" class="sum"></div>
+    <div id="typeSummary" class="type-pills" aria-label="Tipos de alojamientos encontrados"></div>
+
+    <!-- Controles dinámicos: slider de radio + filtros + orden -->
+    <div class="panel-controls">
+      <div id="radiusWrap" class="radius-box">
+        <div class="radius-top">
+          <span>Radio de búsqueda</span>
+          <strong id="rVal">10 km</strong>
+        </div>
+        <input id="fRRange" type="range" min="1" max="50" step="1" value="10" aria-label="Radio de búsqueda en kilómetros">
+        <div class="radius-presets">
+          <button type="button" data-r="2">2 km</button>
+          <button type="button" data-r="5">5 km</button>
+          <button type="button" data-r="10" class="on">10 km</button>
+          <button type="button" data-r="20">20 km</button>
+          <button type="button" data-r="50">50 km</button>
+        </div>
+      </div>
+
+      <div class="filters" aria-label="Filtros de alojamientos">
+        <label class="filter-field filter-type" data-type="todos">
+          <span class="filter-label">Tipo de alojamiento</span>
+          <select id="fT" aria-label="Tipo de alojamiento">
+            <option value="todos">Todos los tipos</option>
+            <option value="hotel">Hoteles</option>
+            <option value="hostal">Hostales</option>
+            <option value="casa_rural">Casas rurales</option>
+            <option value="apartamento">Apartamentos</option>
+            <option value="camping">Camping</option>
+          </select>
+        </label>
+        <label class="filter-field filter-sort">
+          <span class="filter-label">Ordenar por</span>
+          <select id="fSort" aria-label="Ordenar resultados">
+            <option value="dist">Más cercano</option>
+            <option value="name">Nombre A–Z</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="local-filter filter-field filter-search">
+        <span class="filter-label">Buscar por nombre o lugar</span>
+        <span class="search-control">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="fQuery" type="search" placeholder="Ej. hotel, Puno..." aria-label="Filtrar resultados por nombre o lugar">
+        </span>
+      </label>
+    </div>
+
+    <div id="list" class="list"></div>
+  </aside>
+
+  <!-- Leyenda interactiva inferior -->
+  <div id="legend" class="box legend">
+    <div class="leg-title">
+      <span>Leyenda</span>
+      <button id="legToggle" type="button" title="Contraer/expandir leyenda">▾</button>
+    </div>
+    <div id="legBody" class="leg-body">
+      <div class="leg-item"><span class="leg-dot" style="background:#e03131"></span>Atractivo</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#6a3fb5"></span>Hotel</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#2e7d32"></span>Hostal</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#d9480f"></span>Casa rural</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#1d4ed8"></span>Apartamento</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#4f6b46"></span>Camping</div>
+    </div>
+  </div>
+
+  <!-- Indicadores flotantes -->
+  <div id="hint" class="box hint hidden">Arrastra sobre el mapa para marcar una zona</div>
+  <div id="viewStatus" class="box status hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <!-- Lightbox para fotografía de atractivo -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="lb-backdrop" id="lbBg"></div>
+    <figure class="lb-card box">
+      <button id="lbClose" class="lb-close" type="button" title="Cerrar">×</button>
+      <img id="lbImg" src="" alt="">
+      <figcaption id="lbCap"></figcaption>
+    </figure>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/ruta.js"></script>
+</body>
+</html>
